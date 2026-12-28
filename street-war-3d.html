@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Street War 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151c;font-family:Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;top:12px;left:12px;color:white;z-index:5;text-shadow:0 2px 4px #000;font-weight:bold}
+.panel{background:#101820c9;border:1px solid #ffffff35;border-radius:12px;padding:9px 12px;margin-bottom:7px}
+#help{font-size:12px;font-weight:normal;max-width:220px;line-height:1.4}
+#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:28px;opacity:.85;pointer-events:none}
+#controls{position:fixed;inset:auto 0 18px;display:flex;justify-content:space-between;align-items:end;padding:0 16px;z-index:6;pointer-events:none}
+.pad,.actions{display:flex;gap:9px;pointer-events:auto}.actions{flex-direction:column;align-items:flex-end}
+button{border:1px solid #ffffff70;background:#172536d9;color:#fff;border-radius:15px;min-width:58px;height:55px;font-size:19px;font-weight:bold;box-shadow:0 4px 12px #0007;touch-action:none}
+button:active{background:#e34b35}#moveUp{position:absolute;left:84px;bottom:64px}#moveDown{position:absolute;left:84px;bottom:0}
+#shoot{background:#a52d25e8;min-width:78px}#switch{background:#167c69e8;min-width:88px;font-size:13px}
+#reset{position:fixed;right:12px;top:12px;z-index:7;height:38px;min-width:70px;font-size:12px}
+#toast{position:fixed;top:20%;left:50%;transform:translateX(-50%);color:white;background:#000b;padding:10px 16px;border-radius:12px;z-index:8;opacity:0;transition:opacity .2s;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="game"></div><div id="hud"><div class="panel">❤️ <span id="health">100</span>　⭐ <span id="score">0</span></div><div class="panel" id="mode">🚶 Piyoda</div><div class="panel" id="help">Chap/o‘ng: yurish yoki rul<br>OTISH: nishonlarga o‘q uzish<br>MASHINA: mashinaga chiqish/tushish</div></div>
+<button id="reset">QAYTA</button><div id="cross">+</div><div id="toast"></div>
+<div id="controls"><div class="pad"><button id="left">◀</button><button id="right">▶</button><button id="moveUp">▲</button><button id="moveDown">▼</button></div><div class="actions"><button id="shoot">OTISH 🔫</button><button id="switch">MASHINA 🚗</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bb3ca);scene.fog=new THREE.Fog(0x8bb3ca,55,180);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,400);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;document.querySelector('#game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xddeeff,0x52606a,2));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-30,55,25);sun.castShadow=true;scene.add(sun);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),mat(0x536653));ground.rotation.x=-Math.PI/2;ground.position.y=-.08;scene.add(ground);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(18,220),mat(0x292d32));road.rotation.x=-Math.PI/2;road.position.y=-.045;scene.add(road);
+for(let z=-100;z<110;z+=10){let stripe=new THREE.Mesh(new THREE.BoxGeometry(.22,.025,5),mat(0xe8dfb4));stripe.position.set(0,.01,z);scene.add(stripe)}
+for(const x of [-10,10]){let s=new THREE.Mesh(new THREE.BoxGeometry(2,.18,220),mat(0x96999a));s.position.set(x,.02,0);scene.add(s)}
+for(let z=-95;z<100;z+=16)for(let side of [-1,1]){let h=8+Math.random()*22,w=7+Math.random()*5;let b=new THREE.Mesh(new THREE.BoxGeometry(w,h,11),mat([0x777f88,0x9b8e7d,0x596b78,0x8b8b83][Math.floor(Math.random()*4)]));b.position.set(side*(16+Math.random()*7),h/2,z+Math.random()*3);scene.add(b);for(let y=2;y<h-1;y+=3)for(let xx=-w/2+1;xx<w/2;xx+=2.5){let win=new THREE.Mesh(new THREE.BoxGeometry(.9,1.15,.06),mat(0x91c4d2,.3,.2));win.position.set(b.position.x+xx,y,z-5.56);scene.add(win)}}
+for(let z=-90;z<100;z+=12)for(let x of [-13,13]){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,2),mat(0x62452d));trunk.position.set(x,1,z);scene.add(trunk);let crown=new THREE.Mesh(new THREE.SphereGeometry(1.3,8,7),mat(0x2d633e));crown.position.set(x,2.8,z);scene.add(crown)}
+const player=new THREE.Group();scene.add(player);const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.85,4,8),mat(0x263e69));body.position.y=1.05;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.29,12,10),mat(0xc58f6d));head.position.y=1.82;player.add(head);const gun=new THREE.Mesh(new THREE.BoxGeometry(.16,.14,.75),mat(0x202328,.4,.7));gun.position.set(.38,1.35,-.5);player.add(gun);player.position.set(0,0,8);
+const car=new THREE.Group();scene.add(car);const shell=new THREE.Mesh(new THREE.BoxGeometry(2.3,.7,4.4),mat(0xb72d24,.28,.45));shell.position.y=.8;car.add(shell);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.7,.75,2),mat(0x253e50,.22,.5));cabin.position.set(0,1.48,-.25);car.add(cabin);for(let x of [-1.18,1.18])for(let z of [-1.45,1.45]){let wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.25,16),mat(0x151719));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.43,z);car.add(wheel)}car.position.set(3,0,2);
+let inCar=false,health=100,score=0,angle=0,speed=0;const targets=[];
+function makeTarget(x,z){let g=new THREE.Group();let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.75,3,7),mat(0x9b4b31));torso.position.y=.95;g.add(torso);let h=new THREE.Mesh(new THREE.SphereGeometry(.25,10,8),mat(0xb98b6a));h.position.y=1.7;g.add(h);g.position.set(x,0,z);scene.add(g);targets.push(g)}
+for(let i=0;i<13;i++)makeTarget((Math.random()>.5?1:-1)*(5+Math.random()*5),-12-i*10);
+const bullets=[];let toastTimer;function toast(s){const t=document.querySelector('#toast');t.textContent=s;t.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.opacity=0,1300)}
+function shoot(){const origin=inCar?car.position:player.position;const dir=new THREE.Vector3(Math.sin(angle),0,-Math.cos(angle));let b=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),mat(0xffdf67));b.position.set(origin.x+dir.x*1.2,1.3,origin.z+dir.z*1.2);scene.add(b);bullets.push({mesh:b,dir,life:45})}
+function switchMode(){if(!inCar&&player.position.distanceTo(car.position)<5){inCar=true;player.visible=false;toast('Mashina boshqaruvi!')}else if(inCar){inCar=false;player.visible=true;player.position.copy(car.position);player.position.x+=2.5;toast('Piyoda rejimi')}else toast('Mashinaga yaqinroq boring!');document.querySelector('#mode').textContent=inCar?'🚗 Mashinada':'🚶 Piyoda'}
+const keys={};function bind(id,key){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>keys[key]=false))}
+bind('left','left');bind('right','right');bind('moveUp','up');bind('moveDown','down');document.querySelector('#shoot').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});document.querySelector('#switch').addEventListener('click',switchMode);
+document.querySelector('#reset').addEventListener('click',()=>{health=100;score=0;inCar=false;player.visible=true;player.position.set(0,0,8);car.position.set(3,0,2);angle=0;speed=0;targets.forEach((t,i)=>{t.visible=true;t.position.set((i%2?1:-1)*(5+Math.random()*5),0,-12-i*10)});document.querySelector('#mode').textContent='🚶 Piyoda';toast('Qayta boshlandi')});
+addEventListener('keydown',e=>{if(e.key===' ')shoot();else if(e.key.toLowerCase()==='e')switchMode();else keys[e.key]=true});addEventListener('keyup',e=>keys[e.key]=false);
+function update(){if(keys.left||keys.ArrowLeft||keys.a)angle+=inCar?.035:.055;if(keys.right||keys.ArrowRight||keys.d)angle-=inCar?.035:.055;let forward=keys.up||keys.ArrowUp||keys.w,back=keys.down||keys.ArrowDown||keys.s;
+if(inCar){if(forward)speed=Math.min(speed+.012,.28);else if(back)speed=Math.max(speed-.016,-.13);else speed*=.97;car.rotation.y=angle;car.position.x=THREE.MathUtils.clamp(car.position.x+Math.sin(angle)*speed,-8,8);car.position.z=THREE.MathUtils.clamp(car.position.z-Math.cos(angle)*speed,-105,105)}else{let v=forward?.16:back?-.12:0;player.rotation.y=angle;player.position.x=THREE.MathUtils.clamp(player.position.x+Math.sin(angle)*v,-8,8);player.position.z=THREE.MathUtils.clamp(player.position.z-Math.cos(angle)*v,-105,105)}
+for(let i=bullets.length-1;i>=0;i--){let q=bullets[i];q.mesh.position.addScaledVector(q.dir,.8);q.life--;let hit=false;for(let t of targets)if(t.visible&&q.mesh.position.distanceTo(new THREE.Vector3(t.position.x,1.1,t.position.z))<1){t.visible=false;score+=100;hit=true;toast('+100 ball!');break}if(q.life<=0||hit){scene.remove(q.mesh);bullets.splice(i,1)}}
+const focus=inCar?car.position:player.position;camera.position.lerp(focus.clone().add(new THREE.Vector3(Math.sin(angle)*7,5.2,Math.cos(angle)*7.5)),.12);camera.lookAt(focus.x,focus.y+1.1,focus.z);document.querySelector('#health').textContent=health;document.querySelector('#score').textContent=score}
+function loop(){requestAnimationFrame(loop);update();renderer.render(scene,camera)}loop();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});toast('Street War 3D ga xush kelibsiz!');
+</script></body></html>
